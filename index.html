@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中文狸语生成器 - Chinese Gibberish</title>
+<script src="https://unpkg.com/pinyin-pro@3.26.0/dist/index.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #0f1923;
+  color: #e8e8e8;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+}
+h1 {
+  font-size: 2rem;
+  margin-bottom: 6px;
+  background: linear-gradient(135deg, #7cc576, #5bbf4e);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.subtitle { color: #8899aa; margin-bottom: 30px; font-size: 0.95rem; }
+.container {
+  width: 100%;
+  max-width: 600px;
+  background: #1a2733;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+textarea {
+  width: 100%;
+  height: 120px;
+  background: #0f1923;
+  border: 1px solid #2a3a4a;
+  border-radius: 10px;
+  color: #e8e8e8;
+  font-size: 1.1rem;
+  padding: 14px;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.2s;
+}
+textarea:focus { border-color: #5bbf4e; }
+textarea::placeholder { color: #556677; }
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.slider-row label {
+  font-size: 0.85rem;
+  color: #8899aa;
+  min-width: 100px;
+}
+.slider-row input[type=range] {
+  flex: 1;
+  accent-color: #5bbf4e;
+}
+.slider-row .val {
+  font-size: 0.85rem;
+  color: #5bbf4e;
+  min-width: 40px;
+  text-align: right;
+}
+button {
+  flex: 1;
+  min-width: 120px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-play {
+  background: linear-gradient(135deg, #5bbf4e, #4aa83e);
+  color: #fff;
+}
+.btn-play:hover:not(:disabled) { background: linear-gradient(135deg, #6dd05e, #5bbf4e); }
+.btn-stop {
+  background: #e74c3c;
+  color: #fff;
+}
+.btn-stop:hover:not(:disabled) { background: #ff5a4a; }
+.btn-download {
+  background: #2a3a4a;
+  color: #7cc576;
+  border: 1px solid #3a4a5a;
+}
+.btn-download:hover:not(:disabled) { background: #354555; }
+.emotion-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.emotion-row label.section-label {
+  font-size: 0.85rem;
+  color: #8899aa;
+  min-width: 100px;
+  display: flex;
+  align-items: center;
+}
+.emotion-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid #2a3a4a;
+  border-radius: 10px;
+  background: #0f1923;
+  color: #8899aa;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.emotion-btn:hover { border-color: #4a5a6a; color: #ccc; }
+.emotion-btn.active-neutral {
+  border-color: #5bbf4e;
+  background: rgba(91,191,78,0.12);
+  color: #7cc576;
+}
+.emotion-btn.active-happy {
+  border-color: #f5a623;
+  background: rgba(245,166,35,0.12);
+  color: #f5a623;
+}
+.emotion-btn.active-confused {
+  border-color: #7b68ee;
+  background: rgba(123,104,238,0.12);
+  color: #a594ff;
+}
+.emotion-desc {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: #556677;
+  padding-left: 112px;
+  min-height: 20px;
+}
+.status {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  color: #8899aa;
+  min-height: 24px;
+}
+.pinyin-display {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #0f1923;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #7cc576;
+  word-break: break-all;
+  min-height: 36px;
+  display: none;
+}
+.pinyin-display.show { display: block; }
+.loading-bar {
+  margin-top: 12px;
+  height: 3px;
+  background: #2a3a4a;
+  border-radius: 2px;
+  overflow: hidden;
+  display: none;
+}
+.loading-bar.active { display: block; }
+.loading-bar .fill {
+  height: 100%;
+  background: #5bbf4e;
+  width: 0%;
+  transition: width 0.1s;
+}
+.info {
+  margin-top: 20px;
+  font-size: 0.8rem;
+  color: #556677;
+  line-height: 1.5;
+  text-align: center;
+}
+.divider {
+  border: none;
+  border-top: 1px solid #2a3a4a;
+  margin: 24px 0;
+}
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #7cc576;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.upload-area {
+  border: 2px dashed #2a3a4a;
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.upload-area:hover { border-color: #5bbf4e; background: rgba(91,191,78,0.04); }
+.upload-area.has-file { border-color: #5bbf4e; border-style: solid; background: rgba(91,191,78,0.06); }
+.upload-area input[type=file] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.upload-area .icon { font-size: 2rem; margin-bottom: 8px; }
+.upload-area .label { color: #8899aa; font-size: 0.9rem; }
+.upload-area .filename { color: #7cc576; font-size: 0.95rem; font-weight: 600; margin-top: 4px; }
+.audio-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.btn-convert {
+  background: linear-gradient(135deg, #f5a623, #e8961e);
+  color: #fff;
+}
+.btn-convert:hover:not(:disabled) { background: linear-gradient(135deg, #ffb83d, #f5a623); }
+.btn-preview {
+  background: #2a3a4a;
+  color: #f5a623;
+  border: 1px solid #3a4a5a;
+}
+.btn-preview:hover:not(:disabled) { background: #354555; }
+</style>
+</head>
+<body>
+
+<h1>Chinese Gibberish</h1>
+<p class="subtitle">中文狸语生成器 · 动森风格语音</p>
+
+<div class="container">
+  <textarea id="inputText" placeholder="输入中文文本，例如：你好，欢迎来到我的小岛！"></textarea>
+
+  <div class="emotion-row">
+    <label class="section-label">情绪 Emotion</label>
+    <button class="emotion-btn active-neutral" id="emo-neutral" onclick="setEmotion('neutral')">😐 平淡</button>
+    <button class="emotion-btn" id="emo-happy" onclick="setEmotion('happy')">😆 兴奋</button>
+    <button class="emotion-btn" id="emo-confused" onclick="setEmotion('confused')">🤔 疑惑</button>
+  </div>
+  <div class="emotion-desc" id="emotionDesc">正常语速和音调，平稳输出</div>
+
+  <div class="slider-row">
+    <label>语速 Speed</label>
+    <input type="range" id="speedSlider" min="0.5" max="3.0" step="0.1" value="3.0">
+    <span class="val" id="speedVal">3.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>音调 Pitch</label>
+    <input type="range" id="pitchSlider" min="0.5" max="2.0" step="0.1" value="2.0">
+    <span class="val" id="pitchVal">2.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>裁剪开头 Trim</label>
+    <input type="range" id="trimBeginSlider" min="0" max="0.5" step="0.05" value="0">
+    <span class="val" id="trimBeginVal">0</span>
+  </div>
+  <div class="slider-row">
+    <label>裁剪结尾 Trim</label>
+    <input type="range" id="trimEndSlider" min="0.5" max="1.0" step="0.05" value="1.0">
+    <span class="val" id="trimEndVal">1.0</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn-play" id="btnPlay" onclick="speakText()">播放 Play</button>
+    <button class="btn-stop" id="btnStop" onclick="stopSpeak()" disabled>停止 Stop</button>
+    <button class="btn-download" id="btnDownload" onclick="downloadWav()">下载 WAV</button>
+  </div>
+
+  <div class="loading-bar" id="loadingBar"><div class="fill" id="loadingFill"></div></div>
+  <div class="pinyin-display" id="pinyinDisplay"></div>
+  <div class="status" id="status">就绪 · Ready</div>
+
+  <hr class="divider">
+
+  <div class="section-title">🎤 音频 → 狸语 Audio to Gibberish</div>
+
+  <div class="upload-area" id="uploadArea">
+    <input type="file" id="audioFileInput" accept="audio/*" onchange="handleAudioUpload(event)">
+    <div class="icon">📁</div>
+    <div class="label" id="uploadLabel">点击或拖拽上传音频文件（WAV/MP3/OGG）</div>
+    <div class="filename" id="uploadFilename" style="display:none"></div>
+  </div>
+
+  <div class="emotion-row">
+    <label class="section-label">情绪 Emotion</label>
+    <button class="emotion-btn active-neutral" id="conv-emo-neutral" onclick="setConvEmotion('neutral')">😐 平淡</button>
+    <button class="emotion-btn" id="conv-emo-happy" onclick="setConvEmotion('happy')">😆 兴奋</button>
+    <button class="emotion-btn" id="conv-emo-confused" onclick="setConvEmotion('confused')">🤔 疑惑</button>
+  </div>
+  <div class="emotion-desc" id="convEmotionDesc">正常语速和音调，平稳输出</div>
+
+  <div class="slider-row">
+    <label>语速 Speed</label>
+    <input type="range" id="convSpeedSlider" min="0.5" max="3.0" step="0.1" value="1.0">
+    <span class="val" id="convSpeedVal">1.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>音调 Pitch</label>
+    <input type="range" id="convPitchSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+    <span class="val" id="convPitchVal">1.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>裁剪开头 Trim</label>
+    <input type="range" id="convTrimBeginSlider" min="0" max="0.5" step="0.05" value="0">
+    <span class="val" id="convTrimBeginVal">0</span>
+  </div>
+  <div class="slider-row">
+    <label>裁剪结尾 Trim</label>
+    <input type="range" id="convTrimEndSlider" min="0.5" max="1.0" step="0.05" value="1.0">
+    <span class="val" id="convTrimEndVal">1.0</span>
+  </div>
+  <div class="slider-row">
+    <label>风格强度 Style</label>
+    <input type="range" id="convStyleSlider" min="0" max="100" step="5" value="100">
+    <span class="val" id="convStyleVal">100%</span>
+  </div>
+
+  <div class="audio-controls">
+    <button class="btn-play" id="btnPlayConverted" onclick="playConverted()" disabled>▶️ 播放狸语</button>
+    <button class="btn-preview" id="btnPreviewOriginal" onclick="previewOriginal()" disabled>🔊 原音频</button>
+    <button class="btn-download" id="btnDownloadConverted" onclick="downloadConverted()" disabled>⬇️ 下载狸语</button>
+  </div>
+
+  <div class="loading-bar" id="convertLoadingBar"><div class="fill" id="convertLoadingFill"></div></div>
+  <div class="status" id="convertStatus"></div>
+
+  <hr class="divider">
+
+  <div class="section-title">⚡ 电子音效 Cyber Voice</div>
+
+  <div class="upload-area" id="uploadAreaCyber">
+    <input type="file" id="cyberFileInput" accept="audio/*" onchange="handleCyberUpload(event)">
+    <div class="icon">🤖</div>
+    <div class="label" id="cyberUploadLabel">点击上传音频，添加电子感效果</div>
+    <div class="filename" id="cyberUploadFilename" style="display:none"></div>
+  </div>
+
+  <div class="slider-row">
+    <label>语速 Speed</label>
+    <input type="range" id="cyberSpeedSlider" min="0.5" max="3.0" step="0.1" value="1.0">
+    <span class="val" id="cyberSpeedVal">1.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>音调 Pitch</label>
+    <input type="range" id="cyberPitchSlider" min="0.5" max="2.0" step="0.1" value="1.0">
+    <span class="val" id="cyberPitchVal">1.0x</span>
+  </div>
+  <div class="slider-row">
+    <label>电子强度 Cyber</label>
+    <input type="range" id="cyberAmountSlider" min="0" max="100" step="5" value="50">
+    <span class="val" id="cyberAmountVal">50%</span>
+  </div>
+  <div class="slider-row">
+    <label>失真 Distort</label>
+    <input type="range" id="cyberDistortSlider" min="0" max="100" step="5" value="30">
+    <span class="val" id="cyberDistortVal">30%</span>
+  </div>
+  <div class="slider-row">
+    <label>移调 Shift</label>
+    <input type="range" id="cyberShiftSlider" min="-12" max="12" step="1" value="0">
+    <span class="val" id="cyberShiftVal">0</span>
+  </div>
+
+  <div class="audio-controls">
+    <button class="btn-play" id="btnCyberPlay" onclick="playCyber()" disabled>▶️ 播放</button>
+    <button class="btn-preview" id="btnCyberPreview" onclick="previewCyberOriginal()" disabled>🔊 原音频</button>
+    <button class="btn-download" id="btnCyberDownload" onclick="downloadCyber()" disabled>⬇️ 下载</button>
+  </div>
+
+  <div class="loading-bar" id="cyberLoadingBar"><div class="fill" id="cyberLoadingFill"></div></div>
+  <div class="status" id="cyberStatus"></div>
+</div>
+
+<p class="info">
+  基于 Unity ChineseGibberish 项目移植 · 48 个拼音音素 WAV · Web Audio API<br>
+  输入中文 → 拼音分解 → 声母韵母 → 拼接播放
+</p>
+
+<script>
+// ============================================================
+// 音素文件列表（对应 audio/ 目录下的 48 个 wav）
+// ============================================================
+const SYLLABLES = [
+  'a','ai','an','ang','ao',
+  'b','c','ch','d','e','ei','en','eng','er',
+  'f','g','h','i','ie','in','ing','iu',
+  'j','k','l','m','n','o','ong','ou',
+  'p','q','r','s','sh','t',
+  'u','ui','un','v','ve','vn',
+  'w','x','y','z','zh',
+  '_'  // 停顿
+];
+
+// 声母列表（匹配时长的优先）
+const INITIALS = ['zh','ch','sh','b','p','m','f','d','t','n','l','g','k','h','j','q','x','r','z','c','s','y','w'];
+
+// 韵母列表（从长到短匹配）
+const FINALS = ['ang','eng','ing','ong','ai','ei','ui','ao','ou','iu','ie','ve','vn','er','an','en','in','un','a','o','e','i','u','v'];
+
+// ============================================================
+// 全局状态
+// ============================================================
+let audioCtx = null;
+let audioBuffers = {};    // name -> AudioBuffer
+let isPlaying = false;
+let stopFlag = false;
+let currentSource = null;
+let currentEmotion = 'neutral';
+
+// ============================================================
+// 情绪参数
+// ============================================================
+const EMOTIONS = {
+  neutral: {
+    label: '😐 平淡',
+    desc: '正常语速和音调，平稳输出',
+    pitchMult: 1.0,
+    speedMult: 1.0,
+    volumeMult: 1.0,
+    jitter: 0.0,
+    pauseMult: 1.0,
+    pitchRise: 0.0,
+    bounce: 0.0,
+    riseStart: 1.0,
+  },
+  happy: {
+    label: '😆 兴奋',
+    desc: '超高音调、疯狂跳跃、语速极快、亢奋尖叫感',
+    pitchMult: 1.8,
+    speedMult: 1.6,
+    volumeMult: 1.2,
+    jitter: 0.25,
+    pauseMult: 0.2,
+    pitchRise: 0.5,
+    bounce: 1.0,
+    riseStart: 0.5,
+  },
+  confused: {
+    label: '🤔 疑惑',
+    desc: '语速慢、停顿长、强烈上扬、犹豫抖动',
+    pitchMult: 1.0,
+    speedMult: 0.75,
+    volumeMult: 0.85,
+    jitter: 0.3,
+    pauseMult: 2.2,
+    pitchRise: 1.2,
+    bounce: 0.0,
+    riseStart: 0.3,
+  },
+};
+
+// ============================================================
+// 初始化 AudioContext 和加载音频
+// ============================================================
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+async function loadAudioFile(name) {
+  if (audioBuffers[name]) return audioBuffers[name];
+  const resp = await fetch(`audio/${name}.wav`);
+  const buf = await resp.arrayBuffer();
+  const decoded = await getAudioCtx().decodeAudioData(buf);
+  audioBuffers[name] = decoded;
+  return decoded;
+}
+
+async function preloadAll() {
+  setStatus('加载音素文件...');
+  const total = SYLLABLES.length;
+  let loaded = 0;
+  const promises = SYLLABLES.map(s =>
+    loadAudioFile(s).then(() => {
+      loaded++;
+      setLoadingBar(loaded / total * 100);
+    })
+  );
+  await Promise.all(promises);
+  setStatus('就绪 · Ready');
+  hideLoadingBar();
+}
+
+// ============================================================
+// 中文 → 拼音 → 音素序列
+// ============================================================
+function textToSyllables(text) {
+  // 预处理标点 → 停顿
+  const punctuation = /[，。！？、；：""''（）…——\s,.!?;:'"()\-\t\n]/;
+  const result = [];
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (punctuation.test(ch)) {
+      // 避免连续停顿
+      if (result.length === 0 || result[result.length - 1] !== '_') {
+        result.push('_');
+      }
+      continue;
+    }
+
+    // 判断是否中文
+    const code = ch.charCodeAt(0);
+    if (code >= 0x4e00 && code <= 0x9fff) {
+      // 用 pinyin-pro 获取拼音
+      const py = pinyinPro.pinyin(ch, { toneType: 'none', type: 'array' })[0];
+      if (!py) { result.push('_'); continue; }
+
+      // 拆分声母韵母
+      const parts = splitPinyin(py);
+      for (const p of parts) {
+        result.push(p);
+      }
+    } else if (/[a-zA-Z]/.test(ch)) {
+      // 英文字母直接作为音素
+      const lower = ch.toLowerCase();
+      if (SYLLABLES.includes(lower)) {
+        result.push(lower);
+      }
+    }
+  }
+
+  return result;
+}
+
+function splitPinyin(py) {
+  // 特殊处理：lv, nv, lve, nve 等 ü 系列
+  py = py.replace(/lü/g, 'lv').replace(/nü/g, 'nv')
+         .replace(/lüe/g, 'lve').replace(/nüe/g, 'nve');
+
+  const parts = [];
+
+  // 先匹配声母
+  let initial = '';
+  for (const ini of INITIALS) {
+    if (py.startsWith(ini)) {
+      initial = ini;
+      break;
+    }
+  }
+
+  if (initial) {
+    // 声母存在于音素列表中就加入
+    if (SYLLABLES.includes(initial)) {
+      parts.push(initial);
+    }
+    py = py.slice(initial.length);
+  }
+
+  // 匹配韵母（从长到短）
+  if (py.length > 0) {
+    let matched = false;
+    for (const fin of FINALS) {
+      if (py === fin && SYLLABLES.includes(fin)) {
+        parts.push(fin);
+        matched = true;
+        break;
+      }
+    }
+    // 如果韵母整体没匹配上，尝试拆分
+    if (!matched && py.length > 0) {
+      // 尝试前两个/三个字母匹配
+      for (const fin of FINALS) {
+        if (py.startsWith(fin) && SYLLABLES.includes(fin)) {
+          parts.push(fin);
+          py = py.slice(fin.length);
+          break;
+        }
+      }
+      // 剩余的逐字母
+      for (const c of py) {
+        if (SYLLABLES.includes(c)) {
+          parts.push(c);
+        }
+      }
+    }
+  }
+
+  // 如果啥也没拆出来，返回停顿
+  if (parts.length === 0) parts.push('_');
+  return parts;
+}
+
+// ============================================================
+// 情绪切换
+// ============================================================
+function setEmotion(emo) {
+  currentEmotion = emo;
+  const emoData = EMOTIONS[emo];
+
+  // 更新按钮高亮
+  document.querySelectorAll('.emotion-btn').forEach(btn => {
+    btn.className = 'emotion-btn';
+  });
+  const activeBtn = document.getElementById('emo-' + emo);
+  activeBtn.classList.add('active-' + emo);
+
+  // 更新描述
+  document.getElementById('emotionDesc').textContent = emoData.desc;
+
+  // 把情绪参数同步到滑块（用户仍可微调）
+  document.getElementById('speedSlider').value = emoData.speedMult;
+  document.getElementById('speedVal').textContent = emoData.speedMult.toFixed(1) + 'x';
+  document.getElementById('pitchSlider').value = emoData.pitchMult;
+  document.getElementById('pitchVal').textContent = emoData.pitchMult.toFixed(1) + 'x';
+}
+
+// ============================================================
+// 播放
+// ============================================================
+async function speakText() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) return;
+
+  // 确保音频已加载
+  if (Object.keys(audioBuffers).length < SYLLABLES.length) {
+    await preloadAll();
+  }
+
+  const syllables = textToSyllables(text);
+  showPinyin(syllables.join(' '));
+
+  const speed = parseFloat(document.getElementById('speedSlider').value);
+  const pitch = parseFloat(document.getElementById('pitchSlider').value);
+  const trimBegin = parseFloat(document.getElementById('trimBeginSlider').value);
+  const trimEnd = parseFloat(document.getElementById('trimEndSlider').value);
+  const emo = EMOTIONS[currentEmotion];
+
+  isPlaying = true;
+  stopFlag = false;
+  stopCurrentPlayback();
+  document.getElementById('btnPlay').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  setStatus(`播放中... (${syllables.length} 个音素 · ${emo.label})`);
+  showLoadingBar();
+
+  const ctx = getAudioCtx();
+
+  for (let i = 0; i < syllables.length; i++) {
+    if (stopFlag) break;
+
+    const syl = syllables[i];
+    const buf = audioBuffers[syl];
+    if (!buf) continue;
+
+    setLoadingBar((i + 1) / syllables.length * 100);
+
+    // 停顿音素：应用停顿倍数
+    if (syl === '_') {
+      const pauseMs = (buf.duration / speed) * 1000 * emo.pauseMult;
+      await new Promise(resolve => setTimeout(resolve, pauseMs));
+      continue;
+    }
+
+    const startOffset = buf.duration * trimBegin;
+    const playDuration = buf.duration * trimEnd - startOffset;
+
+    // 情绪音高：基础 pitch + bounce跳跃 + jitter抖动 + 句尾上扬
+    let emotionPitch = pitch;
+    // bounce 跳跃：奇数音素往上跳，偶数回基底（非对称，不抵消）
+    if (emo.bounce > 0) {
+      emotionPitch += (i % 2 === 0 ? 0 : emo.bounce);
+    }
+    if (emo.jitter > 0) {
+      emotionPitch += (Math.random() * 2 - 1) * emo.jitter;
+    }
+    // 句尾上扬：从 riseStart 位置开始逐渐升调
+    if (emo.pitchRise > 0) {
+      const progress = i / syllables.length;
+      if (progress > emo.riseStart) {
+        const riseAmount = (progress - emo.riseStart) / (1.0 - emo.riseStart) * emo.pitchRise;
+        emotionPitch += riseAmount;
+      }
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buf;
+    source.playbackRate.value = Math.max(0.25, emotionPitch);
+
+    // 应用情绪音量
+    const gainNode = ctx.createGain();
+    gainNode.gain.value = emo.volumeMult;
+    source.connect(gainNode);
+    gainNode.connect(ctx.destination);
+
+    currentSource = source;
+    source.start(0, startOffset, playDuration);
+
+    // 等待这个音节播完
+    await new Promise(resolve => {
+      const waitMs = (playDuration / speed) * 1000;
+      setTimeout(resolve, waitMs);
+    });
+  }
+
+  isPlaying = false;
+  stopFlag = false;
+  currentSource = null;
+  document.getElementById('btnPlay').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  setStatus('播放完成');
+  hideLoadingBar();
+}
+
+function stopSpeak() {
+  stopFlag = true;
+  if (currentSource) {
+    try { currentSource.stop(); } catch(e) {}
+  }
+  isPlaying = false;
+  document.getElementById('btnPlay').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  setStatus('已停止');
+  hideLoadingBar();
+}
+
+// ============================================================
+// 下载 WAV
+// ============================================================
+async function downloadWav() {
+  const text = document.getElementById('inputText').value.trim();
+  if (!text) return;
+
+  if (Object.keys(audioBuffers).length < SYLLABLES.length) {
+    await preloadAll();
+  }
+
+  const syllables = textToSyllables(text);
+  showPinyin(syllables.join(' '));
+
+  const speed = parseFloat(document.getElementById('speedSlider').value);
+  const pitch = parseFloat(document.getElementById('pitchSlider').value);
+  const trimBegin = parseFloat(document.getElementById('trimBeginSlider').value);
+  const trimEnd = parseFloat(document.getElementById('trimEndSlider').value);
+  const emo = EMOTIONS[currentEmotion];
+
+  setStatus(`渲染离线音频... (${emo.label})`);
+  showLoadingBar();
+  document.getElementById('btnDownload').disabled = true;
+
+  // 计算总时长，应用情绪参数
+  let totalDuration = 0;
+  const segments = [];
+  for (let idx = 0; idx < syllables.length; idx++) {
+    const syl = syllables[idx];
+    const buf = audioBuffers[syl];
+    if (!buf) continue;
+
+    if (syl === '_') {
+      // 停顿：应用停顿倍数
+      const pauseDur = (buf.duration / speed) * emo.pauseMult;
+      segments.push({ syl, buf, startOffset: 0, playDuration: buf.duration, adjustedDuration: pauseDur, pitchVal: 1.0, volume: 0, isPause: true });
+      totalDuration += pauseDur;
+    } else {
+      const startOffset = buf.duration * trimBegin;
+      const playDuration = buf.duration * trimEnd - startOffset;
+      const adjustedDuration = playDuration / speed;
+
+      // 情绪音高：bounce跳跃 + jitter抖动 + 句尾上扬
+      const progress = idx / syllables.length;
+      let emotionPitch = pitch;
+      if (emo.bounce > 0) {
+        emotionPitch += (idx % 2 === 0 ? 0 : emo.bounce);
+      }
+      if (emo.jitter > 0) {
+        emotionPitch += (Math.random() * 2 - 1) * emo.jitter;
+      }
+      if (emo.pitchRise > 0) {
+        if (progress > emo.riseStart) {
+          emotionPitch += (progress - emo.riseStart) / (1.0 - emo.riseStart) * emo.pitchRise;
+        }
+      }
+
+      segments.push({ syl, buf, startOffset, playDuration, adjustedDuration, pitchVal: Math.max(0.25, emotionPitch), volume: emo.volumeMult, isPause: false });
+      totalDuration += adjustedDuration;
+    }
+  }
+
+  // 用 OfflineAudioContext 渲染
+  const sampleRate = 44100;
+  const totalSamples = Math.ceil(totalDuration * sampleRate) + sampleRate;
+  const offlineCtx = new OfflineAudioContext(1, totalSamples, sampleRate);
+
+  let currentTime = 0;
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    setLoadingBar((i + 1) / segments.length * 80);
+
+    if (seg.isPause) {
+      // 停顿不需要播放音频，只推进时间
+      currentTime += seg.adjustedDuration;
+      continue;
+    }
+
+    const source = offlineCtx.createBufferSource();
+    source.buffer = seg.buf;
+    source.playbackRate.value = seg.pitchVal;
+
+    const gainNode = offlineCtx.createGain();
+    gainNode.gain.value = seg.volume;
+    source.connect(gainNode);
+    gainNode.connect(offlineCtx.destination);
+
+    source.start(currentTime, seg.startOffset, seg.playDuration);
+    currentTime += seg.adjustedDuration;
+  }
+
+  setLoadingBar(85);
+  const renderedBuffer = await offlineCtx.startRendering();
+  setLoadingBar(90);
+
+  // 编码为 WAV
+  const wavBlob = audioBufferToWav(renderedBuffer, currentTime);
+  setLoadingBar(100);
+
+  // 触发下载
+  const url = URL.createObjectURL(wavBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `chinese_gibberish_${currentEmotion}.wav`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  document.getElementById('btnDownload').disabled = false;
+  setStatus('下载完成');
+  hideLoadingBar();
+}
+
+function audioBufferToWav(buffer, actualDuration) {
+  const numChannels = 1;
+  const sampleRate = buffer.sampleRate;
+  // 只取实际有内容的长度，不要多余静音
+  const actualSamples = Math.min(
+    Math.ceil(actualDuration * sampleRate),
+    buffer.length
+  );
+  const channelData = buffer.getChannelData(0).slice(0, actualSamples);
+  const bytesPerSample = 2; // 16-bit
+  const dataSize = actualSamples * numChannels * bytesPerSample;
+
+  const wavBuffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(wavBuffer);
+
+  // RIFF header
+  writeString(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(view, 8, 'WAVE');
+
+  // fmt chunk
+  writeString(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);          // chunk size
+  view.setUint16(20, 1, true);           // PCM
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+  view.setUint16(32, numChannels * bytesPerSample, true);
+  view.setUint16(34, bytesPerSample * 8, true);
+
+  // data chunk
+  writeString(view, 36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  // PCM samples
+  let offset = 44;
+  for (let i = 0; i < actualSamples; i++) {
+    const sample = Math.max(-1, Math.min(1, channelData[i]));
+    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+    offset += 2;
+  }
+
+  return new Blob([wavBuffer], { type: 'audio/wav' });
+}
+
+function writeString(view, offset, str) {
+  for (let i = 0; i < str.length; i++) {
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+// ============================================================
+// UI helpers
+// ============================================================
+function setStatus(msg) {
+  document.getElementById('status').textContent = msg;
+}
+function showPinyin(text) {
+  const el = document.getElementById('pinyinDisplay');
+  el.textContent = text;
+  el.classList.add('show');
+}
+function showLoadingBar() {
+  document.getElementById('loadingBar').classList.add('active');
+}
+function hideLoadingBar() {
+  document.getElementById('loadingBar').classList.remove('active');
+  document.getElementById('loadingFill').style.width = '0%';
+}
+function setLoadingBar(pct) {
+  document.getElementById('loadingFill').style.width = pct + '%';
+}
+
+// 滑块事件
+document.getElementById('speedSlider').oninput = function() {
+  document.getElementById('speedVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+};
+document.getElementById('pitchSlider').oninput = function() {
+  document.getElementById('pitchVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+};
+document.getElementById('trimBeginSlider').oninput = function() {
+  document.getElementById('trimBeginVal').textContent = parseFloat(this.value).toFixed(2);
+};
+document.getElementById('trimEndSlider').oninput = function() {
+  document.getElementById('trimEndVal').textContent = parseFloat(this.value).toFixed(2);
+};
+
+// 音频转换区滑块事件 + 自动重新生成
+let convDebounceTimer = null;
+function scheduleConvRegenerate() {
+  if (!uploadedAudioBuffer) return;
+  clearTimeout(convDebounceTimer);
+  convDebounceTimer = setTimeout(() => convertAudioToGibberish(), 300);
+}
+
+document.getElementById('convSpeedSlider').oninput = function() {
+  document.getElementById('convSpeedVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+  scheduleConvRegenerate();
+};
+document.getElementById('convPitchSlider').oninput = function() {
+  document.getElementById('convPitchVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+  scheduleConvRegenerate();
+};
+document.getElementById('convTrimBeginSlider').oninput = function() {
+  document.getElementById('convTrimBeginVal').textContent = parseFloat(this.value).toFixed(2);
+  scheduleConvRegenerate();
+};
+document.getElementById('convTrimEndSlider').oninput = function() {
+  document.getElementById('convTrimEndVal').textContent = parseFloat(this.value).toFixed(2);
+  scheduleConvRegenerate();
+};
+document.getElementById('convStyleSlider').oninput = function() {
+  document.getElementById('convStyleVal').textContent = Math.round(this.value) + '%';
+  scheduleConvRegenerate();
+};
+
+// 页面加载后预加载音频
+window.addEventListener('load', () => {
+  preloadAll();
+});
+
+// ============================================================
+// 音频 → 狸语 转换
+// ============================================================
+let uploadedAudioBuffer = null;  // 上传的原始 AudioBuffer
+let convertedWavBlob = null;     // 转换后的 WAV Blob
+let convEmotion = 'neutral';    // 音频转换区的情绪
+
+// 全局播放管理：点播放时中止上一段
+let currentPlayback = null;
+function stopCurrentPlayback() {
+  if (!currentPlayback) return;
+  try {
+    if (currentPlayback.type === 'audio') {
+      currentPlayback.node.pause();
+      currentPlayback.node.currentTime = 0;
+    } else if (currentPlayback.type === 'source') {
+      currentPlayback.node.stop();
+    }
+  } catch(e) {}
+  if (currentPlayback.url) URL.revokeObjectURL(currentPlayback.url);
+  currentPlayback = null;
+}
+
+function setConvEmotion(emo) {
+  convEmotion = emo;
+  const emoData = EMOTIONS[emo];
+
+  // 更新按钮高亮
+  document.querySelectorAll('[id^="conv-emo-"]').forEach(btn => {
+    btn.className = 'emotion-btn';
+  });
+  document.getElementById('conv-emo-' + emo).classList.add('active-' + emo);
+
+  // 更新描述
+  document.getElementById('convEmotionDesc').textContent = emoData.desc;
+
+  // 把情绪参数同步到音频转换区的滑块
+  document.getElementById('convSpeedSlider').value = emoData.speedMult;
+  document.getElementById('convSpeedVal').textContent = emoData.speedMult.toFixed(1) + 'x';
+  document.getElementById('convPitchSlider').value = emoData.pitchMult;
+  document.getElementById('convPitchVal').textContent = emoData.pitchMult.toFixed(1) + 'x';
+
+  // 切换情绪后自动重新生成
+  scheduleConvRegenerate();
+}
+
+function handleAudioUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const area = document.getElementById('uploadArea');
+  const label = document.getElementById('uploadLabel');
+  const filename = document.getElementById('uploadFilename');
+
+  label.textContent = '已选择文件:';
+  filename.textContent = file.name;
+  filename.style.display = 'block';
+  area.classList.add('has-file');
+
+  setConvertStatus('读取音频文件...');
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const ctx = getAudioCtx();
+      uploadedAudioBuffer = await ctx.decodeAudioData(e.target.result);
+      document.getElementById('btnPreviewOriginal').disabled = false;
+      setConvertStatus(`已加载: ${file.name} (${uploadedAudioBuffer.duration.toFixed(1)}s) · 正在自动生成...`);
+      // 自动生成
+      convertAudioToGibberish();
+    } catch (err) {
+      setConvertStatus('❌ 无法解码音频文件: ' + err.message);
+      uploadedAudioBuffer = null;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function previewOriginal() {
+  if (!uploadedAudioBuffer) return;
+  stopCurrentPlayback();
+  const ctx = getAudioCtx();
+  const source = ctx.createBufferSource();
+  source.buffer = uploadedAudioBuffer;
+  source.connect(ctx.destination);
+  source.start(0);
+  currentPlayback = { type: 'source', node: source, url: null };
+  setConvertStatus('播放原始音频...');
+  source.onended = () => { currentPlayback = null; setConvertStatus('原始音频播放完成'); };
+}
+
+/**
+ * 自相关法检测音高（单帧），带抛物线插值提升精度
+ */
+function detectPitchAutocorr(frame, sampleRate) {
+  const fmin = 80, fmax = 600;
+  const lagMin = Math.floor(sampleRate / fmax);
+  const lagMax = Math.min(Math.floor(sampleRate / fmin), frame.length - 1);
+
+  if (lagMin >= lagMax) return 0;
+
+  // 零延迟自相关（用于归一化）
+  let corrZero = 0;
+  for (let i = 0; i < frame.length; i++) corrZero += frame[i] * frame[i];
+  if (corrZero === 0) return 0;
+
+  // 在有效 lag 范围内找最大自相关
+  let bestCorr = -1;
+  let bestLag = 0;
+
+  for (let lag = lagMin; lag <= lagMax; lag++) {
+    let corr = 0;
+    for (let i = 0; i < frame.length - lag; i++) {
+      corr += frame[i] * frame[i + lag];
+    }
+    if (corr > bestCorr) {
+      bestCorr = corr;
+      bestLag = lag;
+    }
+  }
+
+  // 阈值检查
+  if (bestCorr / corrZero < 0.2) return 0;
+
+  // 抛物线插值提高精度
+  if (bestLag > lagMin && bestLag < lagMax) {
+    let corrPrev = 0, corrNext = 0;
+    for (let i = 0; i < frame.length - bestLag - 1; i++) {
+      corrPrev += frame[i] * frame[i + bestLag - 1];
+      corrNext += frame[i] * frame[i + bestLag + 1];
+    }
+    const shift = (corrPrev - corrNext) / (2 * (corrPrev - 2 * bestCorr + corrNext));
+    if (Math.abs(shift) < 1) {
+      return sampleRate / (bestLag + shift);
+    }
+  }
+
+  return sampleRate / bestLag;
+}
+
+/**
+ * 分析音频：分帧 → 提取能量和音高 → 合并为段
+ * 使用更细的帧（20ms）和中值滤波消除八度跳变
+ */
+function analyzeAudioBuffer(audioBuffer) {
+  const sampleRate = audioBuffer.sampleRate;
+  const channelData = audioBuffer.getChannelData(0);
+
+  const frameDurationMs = 20;  // 更细的帧，捕捉更多细节
+  const frameLen = Math.floor(sampleRate * frameDurationMs / 1000);
+  const nFrames = Math.floor(channelData.length / frameLen);
+
+  const silenceThresh = Math.pow(10, -40 / 20);
+
+  // 逐帧分析
+  const frameData = [];
+  for (let i = 0; i < nFrames; i++) {
+    const start = i * frameLen;
+    const frame = channelData.slice(start, start + frameLen);
+
+    let sum = 0;
+    for (let j = 0; j < frame.length; j++) sum += frame[j] * frame[j];
+    const rms = Math.sqrt(sum / frame.length);
+    const isVoiced = rms > silenceThresh;
+
+    let pitch = 0;
+    if (isVoiced) {
+      pitch = detectPitchAutocorr(frame, sampleRate);
+    }
+
+    frameData.push({ isVoiced, rms, pitch, duration: frameDurationMs / 1000 });
+  }
+
+  // 中值滤波消除音高八度跳变（窗口=5帧）
+  const smoothedPitch = frameData.map(f => f.pitch);
+  for (let i = 2; i < frameData.length - 2; i++) {
+    if (frameData[i].pitch > 0) {
+      const window = [];
+      for (let w = i - 2; w <= i + 2; w++) {
+        if (frameData[w].pitch > 0) window.push(frameData[w].pitch);
+      }
+      if (window.length >= 3) {
+        window.sort((a, b) => a - b);
+        smoothedPitch[i] = window[Math.floor(window.length / 2)];
+      }
+    }
+  }
+  for (let i = 0; i < frameData.length; i++) {
+    if (frameData[i].pitch > 0) frameData[i].pitch = smoothedPitch[i];
+  }
+
+  // 计算全局 RMS 范围，用于归一化音量（保留相对动态）
+  const voicedRms = frameData.filter(f => f.isVoiced).map(f => f.rms);
+  let maxRms = 0.01;
+  if (voicedRms.length > 0) {
+    // 用95百分位避免极端值
+    const sorted = [...voicedRms].sort((a, b) => a - b);
+    maxRms = sorted[Math.floor(sorted.length * 0.95)] || sorted[sorted.length - 1];
+  }
+
+  // 给没检测到音高的有声帧补上邻近值
+  let lastGoodPitch = 260;
+  for (let i = 0; i < frameData.length; i++) {
+    if (frameData[i].isVoiced) {
+      if (frameData[i].pitch > 0) {
+        lastGoodPitch = frameData[i].pitch;
+      } else {
+        frameData[i].pitch = lastGoodPitch;
+      }
+    }
+  }
+
+  // 合并连续同类帧
+  if (frameData.length === 0) return [];
+
+  const segments = [];
+  let curType = frameData[0].isVoiced ? 'voiced' : 'pause';
+  let curFrames = [frameData[0]];
+
+  for (let i = 1; i < frameData.length; i++) {
+    const fd = frameData[i];
+    const fdType = fd.isVoiced ? 'voiced' : 'pause';
+    if (fdType === curType) {
+      curFrames.push(fd);
+    } else {
+      segments.push(mergeFrames(curType, curFrames, maxRms));
+      curType = fdType;
+      curFrames = [fd];
+    }
+  }
+  if (curFrames.length > 0) segments.push(mergeFrames(curType, curFrames, maxRms));
+
+  // 合并过短的静音段（<50ms）到相邻有声段
+  const merged = [];
+  for (const seg of segments) {
+    if (seg.type === 'pause' && seg.duration < 0.05 && merged.length > 0 && merged[merged.length - 1].type === 'voiced') {
+      const prev = merged[merged.length - 1];
+      prev.duration += seg.duration;
+      const lastPitch = prev.pitchCurve[prev.pitchCurve.length - 1];
+      const lastVol = prev.volumeCurve[prev.volumeCurve.length - 1];
+      prev.pitchCurve.push(lastPitch);
+      prev.volumeCurve.push(lastVol);
+    } else {
+      merged.push(seg);
+    }
+  }
+
+  // 计算全局平均音高，用于相对音高映射
+  const allVoicedPitches = [];
+  for (const seg of merged) {
+    if (seg.type === 'voiced' && seg.pitchCurve) {
+      for (const p of seg.pitchCurve) {
+        if (p > 0) allVoicedPitches.push(p);
+      }
+    }
+  }
+  let globalAvgPitch = 260;
+  if (allVoicedPitches.length > 0) {
+    // 用中位数更稳定
+    const sorted = [...allVoicedPitches].sort((a, b) => a - b);
+    globalAvgPitch = sorted[Math.floor(sorted.length / 2)];
+  }
+
+  return { segments: merged, globalAvgPitch };
+}
+
+function mergeFrames(type, frames, maxRms) {
+  const totalDuration = frames.reduce((s, f) => s + f.duration, 0);
+  if (type === 'voiced') {
+    const pitches = frames.filter(f => f.pitch > 0).map(f => f.pitch);
+    const avgPitch = pitches.length > 0 ? pitches.reduce((a, b) => a + b) / pitches.length : 260;
+    // 用全局 maxRms 归一化，保留相对动态
+    const pitchCurve = frames.map(f => f.pitch > 0 ? f.pitch : avgPitch);
+    const volumeCurve = frames.map(f => Math.max(Math.min(f.rms / maxRms, 1.0), 0.15));
+    const avgVol = volumeCurve.reduce((a, b) => a + b) / volumeCurve.length;
+    return {
+      type: 'voiced', duration: totalDuration,
+      pitch: avgPitch, volume: avgVol,
+      pitchCurve, volumeCurve,
+    };
+  } else {
+    return { type: 'pause', duration: totalDuration, pitch: 0, volume: 0 };
+  }
+}
+
+/**
+ * 核心：将分析出的段用狸语音素重新合成
+ */
+async function convertAudioToGibberish() {
+  if (!uploadedAudioBuffer) return;
+
+  // 确保音素已加载
+  if (Object.keys(audioBuffers).length < SYLLABLES.length) {
+    await preloadAll();
+  }
+
+  setConvertStatus('分析音频特征...');
+  showConvertLoadingBar();
+
+  // 用 requestAnimationFrame 让 UI 更新
+  await new Promise(r => setTimeout(r, 50));
+
+  const result = analyzeAudioBuffer(uploadedAudioBuffer);
+  const segments = result.segments;
+  const globalAvgPitch = result.globalAvgPitch;
+  const voicedCount = segments.filter(s => s.type === 'voiced').length;
+  const totalDur = segments.reduce((s, seg) => s + seg.duration, 0);
+  setConvertLoadingBar(30);
+  setConvertStatus(`检测到 ${voicedCount} 个语音段, 总时长 ${totalDur.toFixed(1)}s, 基准音高 ${Math.round(globalAvgPitch)}Hz, 正在合成狸语...`);
+  await new Promise(r => setTimeout(r, 50));
+
+  // 可用音素列表（排除停顿）
+  const voicedSyllables = SYLLABLES.filter(s => s !== '_');
+
+  // 转换参数：从滑块读取
+  const convSpeed = parseFloat(document.getElementById('convSpeedSlider').value);
+  const convPitch = parseFloat(document.getElementById('convPitchSlider').value);
+  const convTrimBegin = parseFloat(document.getElementById('convTrimBeginSlider').value);
+  const convTrimEnd = parseFloat(document.getElementById('convTrimEndSlider').value);
+  const styleAmount = parseFloat(document.getElementById('convStyleSlider').value) / 100; // 0~1
+  const emo = EMOTIONS[convEmotion];
+
+  // 按风格强度混合情绪参数：0%=平淡(neutral), 100%=完全应用所选情绪
+  const neutralEmo = EMOTIONS['neutral'];
+  const mix = (neutralVal, emoVal) => neutralVal + (emoVal - neutralVal) * styleAmount;
+  const effectiveEmo = {
+    pitchMult: mix(neutralEmo.pitchMult, emo.pitchMult),
+    speedMult: mix(neutralEmo.speedMult, emo.speedMult),
+    volumeMult: mix(neutralEmo.volumeMult, emo.volumeMult),
+    jitter: mix(neutralEmo.jitter, emo.jitter),
+    pauseMult: mix(neutralEmo.pauseMult, emo.pauseMult),
+    pitchRise: mix(neutralEmo.pitchRise, emo.pitchRise),
+    bounce: mix(neutralEmo.bounce, emo.bounce),
+    riseStart: mix(neutralEmo.riseStart, emo.riseStart),
+    label: emo.label,
+  };
+
+  // 计算总时长
+  let totalOutputDuration = 0;
+  const outputSegments = [];
+
+  // 统计总音素数用于句尾上扬计算
+  let totalPhonemeCount = 0;
+  for (const seg of segments) {
+    if (seg.type === 'voiced') {
+      const segDuration = seg.duration / convSpeed;
+      const phonemeDur = 0.03 / convSpeed; // 30ms 匹配分析帧长
+      totalPhonemeCount += Math.max(1, Math.round(segDuration / phonemeDur));
+    }
+  }
+
+  let phonemeIdx = 0;
+  for (const seg of segments) {
+    if (seg.type === 'pause') {
+      const pauseDur = (seg.duration / convSpeed) * effectiveEmo.pauseMult;
+      outputSegments.push({ isPause: true, duration: pauseDur });
+      totalOutputDuration += pauseDur;
+    } else {
+      const segDuration = seg.duration / convSpeed;
+      const phonemeDur = 0.03 / convSpeed; // 30ms 更细粒度
+      const nPhonemes = Math.max(1, Math.round(segDuration / phonemeDur));
+      const actualDur = segDuration / nPhonemes;
+
+      for (let j = 0; j < nPhonemes; j++) {
+        // 随机选音素
+        const syl = voicedSyllables[Math.floor(Math.random() * voicedSyllables.length)];
+
+        // 从原音频曲线中插值取当前音素对应位置的音高和音量
+        const curvePos = seg.pitchCurve.length > 1
+          ? (j / nPhonemes) * (seg.pitchCurve.length - 1)
+          : 0;
+        const curveIdx = Math.floor(curvePos);
+        const curveFrac = curvePos - curveIdx;
+        const nextIdx = Math.min(curveIdx + 1, seg.pitchCurve.length - 1);
+
+        // 插值音高：保留原音频的音高走势
+        const interpPitch = seg.pitchCurve[curveIdx] * (1 - curveFrac) + seg.pitchCurve[nextIdx] * curveFrac;
+        // 插值音量：保留原音频的音量起伏
+        const interpVolume = seg.volumeCurve[curveIdx] * (1 - curveFrac) + seg.volumeCurve[nextIdx] * curveFrac;
+
+        // 相对音高映射：以说话人自己的平均音高为基准
+        // interpPitch/globalAvgPitch = 当前帧相对于平均音高的比例（>1=上扬, <1=下降）
+        // × convPitch = 用户设定的基础音调
+        // 这样不管原音频是男声还是女声，都能正确保留语调起伏
+        const pitchRatio = interpPitch / globalAvgPitch; // 相对变化比例
+        let emotionPitch = Math.max(0.3, Math.min(4.0, pitchRatio * convPitch));
+
+        // 叠加情绪效果
+        // bounce 跳跃
+        if (effectiveEmo.bounce > 0) {
+          emotionPitch += (phonemeIdx % 2 === 0 ? 0 : effectiveEmo.bounce);
+        }
+        // jitter 抖动
+        if (effectiveEmo.jitter > 0) {
+          emotionPitch += (Math.random() * 2 - 1) * effectiveEmo.jitter;
+        }
+        // 句尾上扬
+        if (effectiveEmo.pitchRise > 0) {
+          const progress = phonemeIdx / totalPhonemeCount;
+          if (progress > effectiveEmo.riseStart) {
+            emotionPitch += (progress - effectiveEmo.riseStart) / (1.0 - effectiveEmo.riseStart) * effectiveEmo.pitchRise;
+          }
+        }
+
+        emotionPitch = Math.max(0.25, emotionPitch);
+
+        outputSegments.push({
+          isPause: false,
+          syl,
+          duration: actualDur,
+          pitch: emotionPitch,
+          volume: interpVolume * effectiveEmo.volumeMult,
+          trimBegin: convTrimBegin,
+          trimEnd: convTrimEnd,
+        });
+        totalOutputDuration += actualDur;
+        phonemeIdx++;
+      }
+    }
+  }
+
+  setConvertLoadingBar(50);
+  setConvertStatus(`合成中... (${outputSegments.length} 个音素)`);
+  await new Promise(r => setTimeout(r, 50));
+
+  // 用 OfflineAudioContext 渲染
+  const sampleRate = 44100;
+  const totalSamples = Math.ceil(totalOutputDuration * sampleRate) + sampleRate;
+  const offlineCtx = new OfflineAudioContext(1, totalSamples, sampleRate);
+
+  let currentTime = 0;
+  for (let i = 0; i < outputSegments.length; i++) {
+    const seg = outputSegments[i];
+
+    if (seg.isPause) {
+      currentTime += seg.duration;
+      continue;
+    }
+
+    const buf = audioBuffers[seg.syl];
+    if (!buf) { currentTime += seg.duration; continue; }
+
+    const source = offlineCtx.createBufferSource();
+    source.buffer = buf;
+    source.playbackRate.value = seg.pitch;
+
+    const gainNode = offlineCtx.createGain();
+    gainNode.gain.value = seg.volume;
+    source.connect(gainNode);
+    gainNode.connect(offlineCtx.destination);
+
+    // 播放音素：应用 trimBegin/trimEnd 裁剪
+    const startOffset = buf.duration * (seg.trimBegin || 0);
+    const playDuration = buf.duration * (seg.trimEnd || 1.0) - startOffset;
+    source.start(currentTime, startOffset, playDuration);
+    currentTime += seg.duration;
+
+    if (i % 50 === 0) {
+      setConvertLoadingBar(50 + (i / outputSegments.length) * 30);
+    }
+  }
+
+  setConvertLoadingBar(85);
+  setConvertStatus('渲染音频...');
+
+  const renderedBuffer = await offlineCtx.startRendering();
+  setConvertLoadingBar(95);
+
+  // 编码为 WAV
+  convertedWavBlob = audioBufferToWav(renderedBuffer, currentTime);
+  setConvertLoadingBar(100);
+
+  document.getElementById('btnPlayConverted').disabled = false;
+  document.getElementById('btnDownloadConverted').disabled = false;
+  setConvertStatus(`✅ 狸语版 ${currentTime.toFixed(1)}s (${effectiveEmo.label} ${Math.round(styleAmount*100)}%)`);
+  hideConvertLoadingBar();
+}
+
+function playConverted() {
+  if (!convertedWavBlob) return;
+  stopCurrentPlayback();
+  const url = URL.createObjectURL(convertedWavBlob);
+  const audio = new Audio(url);
+  audio.play();
+  currentPlayback = { type: 'audio', node: audio, url: url };
+  setConvertStatus('▶️ 正在播放狸语...');
+  audio.onended = () => {
+    currentPlayback = null;
+    setConvertStatus('✅ 播放完成');
+    URL.revokeObjectURL(url);
+  };
+}
+
+function downloadConverted() {
+  if (!convertedWavBlob) return;
+  const url = URL.createObjectURL(convertedWavBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'gibberish_converted.wav';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function setConvertStatus(msg) {
+  document.getElementById('convertStatus').textContent = msg;
+}
+function showConvertLoadingBar() {
+  document.getElementById('convertLoadingBar').classList.add('active');
+}
+function hideConvertLoadingBar() {
+  document.getElementById('convertLoadingBar').classList.remove('active');
+  document.getElementById('convertLoadingFill').style.width = '0%';
+}
+function setConvertLoadingBar(pct) {
+  document.getElementById('convertLoadingFill').style.width = pct + '%';
+}
+
+// ============================================================
+// 电子音效 Cyber Voice
+// ============================================================
+let cyberAudioBuffer = null;
+let cyberWavBlob = null;
+let cyberDebounceTimer = null;
+
+function scheduleCyberRegenerate() {
+  if (!cyberAudioBuffer) return;
+  clearTimeout(cyberDebounceTimer);
+  cyberDebounceTimer = setTimeout(() => convertCyberVoice(), 300);
+}
+
+// 滑块事件
+document.getElementById('cyberSpeedSlider').oninput = function() {
+  document.getElementById('cyberSpeedVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+  scheduleCyberRegenerate();
+};
+document.getElementById('cyberPitchSlider').oninput = function() {
+  document.getElementById('cyberPitchVal').textContent = parseFloat(this.value).toFixed(1) + 'x';
+  scheduleCyberRegenerate();
+};
+document.getElementById('cyberAmountSlider').oninput = function() {
+  document.getElementById('cyberAmountVal').textContent = Math.round(this.value) + '%';
+  scheduleCyberRegenerate();
+};
+document.getElementById('cyberDistortSlider').oninput = function() {
+  document.getElementById('cyberDistortVal').textContent = Math.round(this.value) + '%';
+  scheduleCyberRegenerate();
+};
+document.getElementById('cyberShiftSlider').oninput = function() {
+  document.getElementById('cyberShiftVal').textContent = this.value;
+  scheduleCyberRegenerate();
+};
+
+function handleCyberUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const area = document.getElementById('uploadAreaCyber');
+  const label = document.getElementById('cyberUploadLabel');
+  const filename = document.getElementById('cyberUploadFilename');
+
+  label.textContent = '已选择文件:';
+  filename.textContent = file.name;
+  filename.style.display = 'block';
+  area.classList.add('has-file');
+
+  setCyberStatus('读取音频...');
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const ctx = getAudioCtx();
+      cyberAudioBuffer = await ctx.decodeAudioData(e.target.result);
+      document.getElementById('btnCyberPreview').disabled = false;
+      setCyberStatus(`已加载: ${file.name} (${cyberAudioBuffer.duration.toFixed(1)}s)`);
+      convertCyberVoice();
+    } catch (err) {
+      setCyberStatus('❌ 无法解码: ' + err.message);
+      cyberAudioBuffer = null;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function previewCyberOriginal() {
+  if (!cyberAudioBuffer) return;
+  stopCurrentPlayback();
+  const ctx = getAudioCtx();
+  const source = ctx.createBufferSource();
+  source.buffer = cyberAudioBuffer;
+  source.connect(ctx.destination);
+  source.start(0);
+  currentPlayback = { type: 'source', node: source, url: null };
+  setCyberStatus('播放原始音频...');
+  source.onended = () => { currentPlayback = null; setCyberStatus('原始音频播放完成'); };
+}
+
+/**
+ * 生成失真曲线（WaveShaper 用）
+ */
+function makeDistortionCurve(amount) {
+  const k = amount;
+  const nSamples = 44100;
+  const curve = new Float32Array(nSamples);
+  const deg = Math.PI / 180;
+  for (let i = 0; i < nSamples; i++) {
+    const x = (i * 2) / nSamples - 1;
+    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
+}
+
+/**
+ * 用 OfflineAudioContext 渲染电子音效
+ */
+async function convertCyberVoice() {
+  if (!cyberAudioBuffer) return;
+
+  setCyberStatus('生成电子音效...');
+  document.getElementById('cyberLoadingBar').classList.add('active');
+  document.getElementById('cyberLoadingFill').style.width = '30%';
+
+  await new Promise(r => setTimeout(r, 50));
+
+  const cyberAmount = parseFloat(document.getElementById('cyberAmountSlider').value) / 100;
+  const distortAmount = parseFloat(document.getElementById('cyberDistortSlider').value) / 100;
+  const shiftSemitones = parseInt(document.getElementById('cyberShiftSlider').value);
+  const cyberSpeed = parseFloat(document.getElementById('cyberSpeedSlider').value);
+  const cyberPitch = parseFloat(document.getElementById('cyberPitchSlider').value);
+
+  const sampleRate = cyberAudioBuffer.sampleRate;
+  const numChannels = cyberAudioBuffer.numberOfChannels;
+  const duration = cyberAudioBuffer.duration;
+
+  // 综合播放速率：语速 × 音调 × 移调
+  const playbackRate = cyberSpeed * cyberPitch * Math.pow(2, shiftSemitones / 12);
+  const outputLength = Math.ceil(cyberAudioBuffer.length / playbackRate);
+  const offlineCtx = new OfflineAudioContext(numChannels, outputLength + sampleRate, sampleRate);
+
+  // 源
+  const source = offlineCtx.createBufferSource();
+  source.buffer = cyberAudioBuffer;
+  source.playbackRate.value = playbackRate;
+
+  // 信号链：source → distortion → highpass → bandpass → gain → dry/wet mix → destination
+
+  // 失真
+  const distNode = offlineCtx.createWaveShaper();
+  distNode.curve = makeDistortionCurve(distortAmount * 400);
+  distNode.oversample = '4x';
+
+  // 高通滤波 — 切掉低频，让声音更"电子"
+  const highpass = offlineCtx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 200 + cyberAmount * 800; // 200~1000Hz
+
+  // 带通 — 强调中高频，机器人质感
+  const bandpass = offlineCtx.createBiquadFilter();
+  bandpass.type = 'peaking';
+  bandpass.frequency.value = 2000 + cyberAmount * 2000;
+  bandpass.Q.value = 1.0 + cyberAmount * 4;
+  bandpass.gain.value = cyberAmount * 12; // 最多 +12dB
+
+  // 另一个高频boost
+  const highShelf = offlineCtx.createBiquadFilter();
+  highShelf.type = 'highshelf';
+  highShelf.frequency.value = 4000;
+  highShelf.gain.value = cyberAmount * 8;
+
+  // wet 通路（电子效果链）
+  const wetGain = offlineCtx.createGain();
+  wetGain.gain.value = cyberAmount;
+
+  // dry 通路（原声）
+  const dryGain = offlineCtx.createGain();
+  dryGain.gain.value = 1.0 - cyberAmount * 0.5; // 保留一些原声
+
+  // 连接 wet 通路：source → distortion → highpass → bandpass → highShelf → wetGain → destination
+  source.connect(distNode);
+  distNode.connect(highpass);
+  highpass.connect(bandpass);
+  bandpass.connect(highShelf);
+  highShelf.connect(wetGain);
+  wetGain.connect(offlineCtx.destination);
+
+  // 连接 dry 通路：source → dryGain → destination
+  source.connect(dryGain);
+  dryGain.connect(offlineCtx.destination);
+
+  source.start(0);
+
+  document.getElementById('cyberLoadingFill').style.width = '60%';
+
+  const renderedBuffer = await offlineCtx.startRendering();
+
+  document.getElementById('cyberLoadingFill').style.width = '90%';
+
+  // 编码为 WAV
+  const actualDuration = outputLength / sampleRate;
+  cyberWavBlob = audioBufferToWav(renderedBuffer, actualDuration);
+
+  document.getElementById('cyberLoadingFill').style.width = '100%';
+
+  document.getElementById('btnCyberPlay').disabled = false;
+  document.getElementById('btnCyberDownload').disabled = false;
+  setCyberStatus(`✅ 电子音效完成! (${actualDuration.toFixed(1)}s · 语速${cyberSpeed.toFixed(1)}x · 音调${cyberPitch.toFixed(1)}x · 电子${Math.round(cyberAmount*100)}% · 失真${Math.round(distortAmount*100)}% · 移调${shiftSemitones > 0 ? '+' : ''}${shiftSemitones})`);
+  document.getElementById('cyberLoadingBar').classList.remove('active');
+  document.getElementById('cyberLoadingFill').style.width = '0%';
+}
+
+function playCyber() {
+  if (!cyberWavBlob) return;
+  stopCurrentPlayback();
+  const url = URL.createObjectURL(cyberWavBlob);
+  const audio = new Audio(url);
+  audio.play();
+  currentPlayback = { type: 'audio', node: audio, url: url };
+  setCyberStatus('▶️ 正在播放电子音效...');
+  audio.onended = () => {
+    currentPlayback = null;
+    setCyberStatus('✅ 播放完成');
+    URL.revokeObjectURL(url);
+  };
+}
+
+function downloadCyber() {
+  if (!cyberWavBlob) return;
+  const url = URL.createObjectURL(cyberWavBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cyber_voice.wav';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function setCyberStatus(msg) {
+  document.getElementById('cyberStatus').textContent = msg;
+}
+</script>
+
+</body>
+</html>
